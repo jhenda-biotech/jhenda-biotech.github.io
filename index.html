@@ -283,6 +283,23 @@
         @media (min-width: 768px) { .showcase-img { height: 440px; } }
         /* 暫時隱藏「索取產品資料」按鈕（之後要恢復，刪掉這段即可） */
         a[data-zh="索取產品資料"] { display: none !important; }  
+                /* 最新消息：卡片內輪播 */
+        .nshow { position: relative; overflow: hidden; background: #111; cursor: zoom-in; }
+        .nshow-slide { position: absolute; inset: 0; opacity: 0; transition: opacity 0.8s ease; }
+        .nshow-slide.active { opacity: 1; }
+        .nshow-slide img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+        .nshow-badge {
+            position: absolute; top: 12px; right: 12px; z-index: 3;
+            background: rgba(0,0,0,0.55); color: #fff; font-size: 12px;
+            padding: 4px 10px; border-radius: 999px; letter-spacing: 0.1em;
+        }
+        .nshow-dots { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); display: flex; z-index: 3; }
+        .nshow-dot {
+            width: 10px; height: 10px; box-sizing: content-box; padding: 4px; border: none; cursor: pointer;
+            background: rgba(255,255,255,0.55); background-clip: content-box; border-radius: 50%;
+            transition: all 0.3s ease;
+        }
+        .nshow-dot.active { width: 26px; border-radius: 8px; background: linear-gradient(90deg, #F5B820, #E8573A); background-clip: content-box; }
     </style>
 </head>
 <body>
@@ -428,6 +445,21 @@
                         <p class="p-4 font-bold text-slate-700 text-center" data-zh="2026 年 11 月｜LithiX 臨床交流研討會" data-en="November 2026 | LithiX Clinical Exchange Symposium">2026 年 11 月｜LithiX 臨床交流研討會</p>
                     </div>
 
+                                        <div class="news-card snap-center shrink-0 w-[85%] sm:w-[60%] lg:w-[42%] bg-white rounded-3xl shadow-xl overflow-hidden border-t-8 border-[#FF7700] hover:-translate-y-2 transition-all duration-300">
+                        <div class="nshow aspect-[4/3]" data-caption="義大利原廠教育訓練">
+                            <div class="nshow-slide active"><img src="italy1.jpg" alt="義大利原廠教育訓練 1"></div>
+                            <div class="nshow-slide"><img src="italy2.jpg" alt="義大利原廠教育訓練 2"></div>
+                            <div class="nshow-slide"><img src="italy3.jpg" alt="義大利原廠教育訓練 3"></div>
+                            <span class="nshow-badge">1 / 3</span>
+                            <div class="nshow-dots">
+                                <button class="nshow-dot active" aria-label="第 1 張"></button>
+                                <button class="nshow-dot" aria-label="第 2 張"></button>
+                                <button class="nshow-dot" aria-label="第 3 張"></button>
+                            </div>
+                        </div>
+                        <p class="p-4 font-bold text-slate-700 text-center" data-zh="2026 年 10 月｜同仁赴義大利原廠教育訓練" data-en="10 Month 2026 | Team Training at the Manufacturer in Italy">2026 年 10 月｜同仁赴義大利原廠教育訓練</p>
+                    </div>
+                    
                      <div class="news-card snap-center shrink-0 w-[85%] sm:w-[60%] lg:w-[42%] bg-white rounded-3xl shadow-xl overflow-hidden border-t-8 border-[#FF7700] hover:-translate-y-2 transition-all duration-300">
                         <img src="news2.jpg.jpg" alt="活動照片 2" class="w-full aspect-[4/3] object-cover">
                         <p class="p-4 font-bold text-slate-700 text-center" data-zh="2026 年 5 月｜中村淳教授來台 Demo" data-en="May 2026 | Prof. Nakamura Visits Taiwan for Demo">2026 年 5 月｜中村淳教授來台 Demo</p>
@@ -607,6 +639,45 @@
         <p id="lightboxCap" class="mt-5 text-white font-bold text-lg tracking-wide"></p>
     </div>
    <script>
+               // 最新消息：卡片內輪播
+        function openNewsShow(box, i) {
+            const img = box.querySelectorAll('.nshow-slide img')[i];
+            const lb = document.getElementById('productLightbox');
+            document.getElementById('lightboxImg').src = img.src;
+            document.getElementById('lightboxImg').alt = img.alt;
+            document.getElementById('lightboxCap').innerText = box.getAttribute('data-caption') || '';
+            lb.classList.remove('hidden');
+            lb.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+        }
+        (function () {
+            document.querySelectorAll('.nshow').forEach(function (box) {
+                const slides = box.querySelectorAll('.nshow-slide');
+                const dots = box.querySelectorAll('.nshow-dot');
+                const badge = box.querySelector('.nshow-badge');
+                let cur = 0, timer = null;
+                function go(i) {
+                    cur = (i + slides.length) % slides.length;
+                    slides.forEach((s, n) => s.classList.toggle('active', n === cur));
+                    dots.forEach((d, n) => d.classList.toggle('active', n === cur));
+                    if (badge) badge.textContent = (cur + 1) + ' / ' + slides.length;
+                }
+                function stop() { if (timer) { clearInterval(timer); timer = null; } }
+                function start() { stop(); timer = setInterval(() => go(cur + 1), 3500); }
+                box.addEventListener('mouseenter', stop);
+                box.addEventListener('mousemove', function (e) {
+                    const r = box.getBoundingClientRect();
+                    const i = Math.min(slides.length - 1, Math.max(0, Math.floor((e.clientX - r.left) / r.width * slides.length)));
+                    if (i !== cur) go(i);
+                });
+                box.addEventListener('mouseleave', start);
+                dots.forEach((d, n) => d.addEventListener('click', function (e) {
+                    e.stopPropagation(); go(n); start();
+                }));
+                box.addEventListener('click', function () { openNewsShow(box, cur); });
+                start();
+            });
+        })();
                // 產品展示台：切換與自動輪播
         function showcaseGo(i) {
             const tabs = document.querySelectorAll('.showcase-tab');
