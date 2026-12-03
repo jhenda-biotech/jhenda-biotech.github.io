@@ -84,13 +84,13 @@
         /* 1. 封面背景：DNA 結構圖 */
        .hero-bg { 
             background: linear-gradient(rgba(53, 105, 148, 0.8), rgba(15, 23, 42, 0.85)), 
-                        url('https://images.unsplash.com/photo-1507413245164-6160d8298b31?auto=format&fit=crop&q=80') center/cover; 
+                        url('https://images.unsplash.com/photo-1507413245164-6160d8298b31?auto=format&fit=crop&w=1600&q=70') center/cover; 
             height: 100vh; display: flex; align-items: center; justify-content: center; color: white; text-align: center; 
         }
 
         /* 2. 視差背景：細胞再生主題影像 */
         .parallax-dna { 
-            background-image: url('https://images.unsplash.com/photo-1576086213369-97a306d36557?auto=format&fit=crop&q=80'); 
+            background-image: url('https://images.unsplash.com/photo-1576086213369-97a306d36557?auto=format&fit=crop&w=1600&q=70'); 
             height: 480px; 
             background-attachment: fixed; 
             background-position: center; 
@@ -325,6 +325,8 @@
         @keyframes splashLogo { from { opacity: 0; transform: scale(0.92) translateY(10px); } to { opacity: 1; transform: none; } }
         @keyframes splashBar { to { transform: translateX(0); } }
         body.splash-active { overflow: hidden; }
+           html { scrollbar-gutter: stable; }
+        #splash { will-change: opacity; }
     </style>
 <link rel="preload" href="logo-zh.png" as="image">
 </head>
@@ -667,24 +669,37 @@
         <p id="lightboxCap" class="mt-5 text-white font-bold text-lg tracking-wide"></p>
     </div>
    <script>
-               // 開場畫面：LOGO 先出現，停留約 1.8 秒後淡出
+         // 開場畫面（改良版）：等頁面與封面圖都準備好，再平順淡出
         (function () {
             const splash = document.getElementById('splash');
             if (!splash) return;
             document.body.classList.add('splash-active');
-            const minShow = 1800;
-            const start = Date.now();
-            function hide() {
-                splash.classList.add('hide');
-                document.body.classList.remove('splash-active');
-                setTimeout(function () { splash.remove(); }, 900);
-            }
-            window.addEventListener('load', function () {
-                setTimeout(hide, Math.max(0, minShow - (Date.now() - start)));
+
+            const loaded = new Promise(function (res) {
+                if (document.readyState === 'complete') res();
+                else window.addEventListener('load', res);
             });
-            // 保險：最久 4 秒一定關閉，避免網頁卡住時一直擋住畫面
-            setTimeout(function () { if (document.getElementById('splash')) hide(); }, 4000);
+            const hero = new Image();
+            hero.src = 'https://images.unsplash.com/photo-1507413245164-6160d8298b31?auto=format&fit=crop&w=1600&q=70';
+            const heroReady = (hero.decode ? hero.decode() : Promise.resolve()).catch(function () {});
+            const minShow = new Promise(function (res) { setTimeout(res, 1800); });
+
+            function hide() {
+                requestAnimationFrame(function () {
+                    requestAnimationFrame(function () {
+                        splash.classList.add('hide');
+                        document.body.classList.remove('splash-active');
+                        setTimeout(function () { splash.remove(); }, 800);
+                    });
+                });
+            }
+            Promise.all([loaded, heroReady, minShow]).then(hide);
+            // 保險：最久 4.5 秒一定關閉
+            setTimeout(function () {
+                if (document.getElementById('splash') && !splash.classList.contains('hide')) hide();
+            }, 4500);
         })();
+        
                // 最新消息：卡片內輪播
         function openNewsShow(box, i) {
             const img = box.querySelectorAll('.nshow-slide img')[i];
